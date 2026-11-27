@@ -1,0 +1,10 @@
+# Core -- needed for either farm
+shotgun_api3>=3.10
+
+# AWS Deadline Cloud only. Omit for a Tractor-only install; the Deadline backend
+# reports itself unavailable rather than failing to import.
+deadline>=0.48
+boto3>=1.34
+
+# Pixar Tractor needs no python packages -- it is driven through the
+# tractor-spool and tq CLIs from a Tractor installation.

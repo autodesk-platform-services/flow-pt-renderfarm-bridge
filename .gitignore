@@ -1,0 +1,14 @@
+# secrets -- credentials live in ~/.fpt_env, never in the repo
+.fpt_env
+
+# local farm state and render output (default FPT_FARMS_WORK_DIR is outside
+# the repo, but guard against someone pointing it inside)
+tractor-data/
+work/
+renders/
+pending_jobs.json
+
+# python
+.venv/
+__pycache__/
+*.pyc

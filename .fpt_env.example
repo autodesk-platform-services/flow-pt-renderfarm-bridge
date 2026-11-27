@@ -1,0 +1,10 @@
+# Copy to ~/.fpt_env and fill in, then chmod 600.
+#   cp .fpt_env.example ~/.fpt_env && chmod 600 ~/.fpt_env
+#
+# Create the script user in Flow PT under Admin -> Scripts.
+# NOTE: if the generated application key ends in '*', that asterisk IS part of
+# the key -- stripping it gives "AuthenticationFault: Can't authenticate script".
+
+FPT_SITE=https://yoursite.shotgrid.autodesk.com
+FPT_SCRIPT_NAME=your-script-user
+FPT_SCRIPT_KEY=your-application-key

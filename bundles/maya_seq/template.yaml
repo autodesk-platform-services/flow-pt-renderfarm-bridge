@@ -1,0 +1,72 @@
+specificationVersion: 'jobtemplate-2023-09'
+name: Maya Software Sequence Render
+parameterDefinitions:
+- name: SceneScript
+  type: PATH
+  objectType: FILE
+  dataFlow: IN
+  description: The mayapy scene-builder script (scene_maya.py).
+- name: OutDir
+  type: PATH
+  objectType: DIRECTORY
+  dataFlow: OUT
+  description: Directory where rendered frames are written.
+- name: Frames
+  type: STRING
+  default: "1-3"
+  description: Frame range as START-END (drives one task per frame).
+
+# Maya itself is provided by the queue's "Conda" queue environment: submit with
+# -p CondaPackages="maya=2026" and the worker installs Maya from the managed
+# deadline-cloud channel, putting `mayapy` and `Render` on PATH. UBL licensing is
+# automatic on service-managed fleets.
+
+# Runs once per worker session: build the .ma scene with mayapy into the session
+# dir, shared by every frame task that runs on that worker.
+jobEnvironments:
+- name: BuildMayaScene
+  script:
+    actions:
+      onEnter:
+        command: bash
+        args: ['{{Env.File.Build}}']
+    embeddedFiles:
+    - name: Build
+      type: TEXT
+      runnable: true
+      data: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        echo "which mayapy: $(command -v mayapy)"
+        echo "which Render: $(command -v Render)"
+        SCENE="{{Session.WorkingDirectory}}/scene.ma"
+        mayapy "{{Param.SceneScript}}" "$SCENE"
+        test -f "$SCENE" && echo "scene built: $SCENE"
+
+steps:
+- name: RenderFrames
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: Frame
+      type: INT
+      range: "{{Param.Frames}}"
+  script:
+    actions:
+      onRun:
+        command: bash
+        args: ['{{Task.File.Run}}']
+    embeddedFiles:
+    - name: Run
+      type: TEXT
+      runnable: true
+      data: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        SCENE="{{Session.WorkingDirectory}}/scene.ma"
+        mkdir -p "{{Param.OutDir}}"
+        Render -r sw \
+          -s {{Task.Param.Frame}} -e {{Task.Param.Frame}} \
+          -rd "{{Param.OutDir}}" -im frame -pad 4 -of png \
+          -x 320 -y 240 \
+          "$SCENE"
+        echo "rendered frame {{Task.Param.Frame}} -> {{Param.OutDir}}"
